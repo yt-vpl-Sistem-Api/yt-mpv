@@ -1,2 +1,2 @@
 # yt-mpv
-Usa uma arquitetura python eficiente para rodar o mpv.
+Usa uma arquitetura c++ eficiente para rodar o mpv.
