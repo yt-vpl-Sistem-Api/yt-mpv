@@ -8,33 +8,34 @@ Repositório: https://github.com/yt-vpl-Sistem-Api/yt-mpv
 
 | Versão | Linguagem | Para quem é |
 |---|---|---|
-| **JavaScript** (v3.0.0) | Node.js | Uso rápido, sem compilar. Mais recente. |
+| **Python** (v3.0.0) | Python 3.8+ | Sem dependências pip e sem compilar. |
+| **JavaScript** (v3.0.0) | Node.js 18+ | Uso rápido, sem compilar. |
 | **Rust** (v3.0.0, `yt-mpv-rs`) | Rust | Versão focada em usar pouca memória. |
 | **C++** (v3.0.0) | C++ | Versão original, com plugins que se comunicam com a interface em tempo real. |
 
-As três versões são compatíveis entre si: os plugins e os clientes (SDKs e a interface em Python) funcionam em todas, sem alteração.
+As quatro versões são compatíveis entre si: os plugins e os clientes (SDKs e a interface em Python) funcionam em todas, sem alteração. As versões Python, JavaScript e Rust não têm host/join (`-add-host` / `-join-host`).
 
 Baixe os binários prontos na página de [Releases](https://github.com/yt-vpl-Sistem-Api/yt-mpv/releases).
 
-## Versão JavaScript (Node.js)
+## Versão Python
 
-Reescrita em JavaScript do yt-mpv, com as mesmas opções, comandos, tela e protocolos das outras versões. Não tem dependências npm: só a biblioteca padrão do Node. A tela é feita com sequências ANSI, sem ncurses.
+Reescrita em Python do yt-mpv, com as mesmas opções, comandos, tela e protocolos das outras versões. Não tem dependências pip: usa só a biblioteca padrão (asyncio, ctypes, termios). Não há nada para compilar. A tela é feita com sequências ANSI, sem ncurses.
 
 ### Instalação
 
-Requisitos: Node.js 18+. Em tempo de execução: `mpv` e `yt-dlp`. Só para plugins nativos (`.cpp`/`.so`): um compilador C (`cc`, `gcc` ou `clang`, ou `YTMPV_CC`) e um compilador C++ (`c++`, ou `YTMPV_CXX`).
+Requisitos: Python 3.8+ (Linux, macOS ou Termux). Em tempo de execução: `mpv` e `yt-dlp`. Só para plugins `.cpp` é preciso um compilador C++ (`c++`, ou `YTMPV_CXX`). Plugins `.so` já compilados carregam sem compilador.
 
 ```sh
 ./bin/yt-mpv -h          # roda direto da pasta
+python3 bin/yt-mpv -h    # o mesmo, chamando o Python explicitamente
 make install             # instala em ~/.local/bin/yt-mpv (ou PREFIX=/usr/local)
-npm install -g .         # alternativa com npm
 make test                # testes de integração com mpv e yt-dlp simulados
 ```
 
 No Termux:
 
 ```sh
-pkg install nodejs mpv yt-dlp clang make
+pkg install python mpv yt-dlp clang make
 ```
 
 ### Uso
@@ -95,7 +96,7 @@ O arquivo `~/.yt-mpv/configs/config.json` é recarregado ao ser salvo. Chaves ac
 
 ### Interface em Python (opcional)
 
-`ui/yt-mpv-ui.py` é a mesma tela, escrita em Python com `curses`, como cliente do player:
+`ui/yt-mpv-ui.py` é a mesma tela, escrita com `curses`, como cliente do player:
 
 ```sh
 python3 ui/yt-mpv-ui.py "lofi,jazz" -loop      # inicia o player sem UI e abre a tela
@@ -110,7 +111,7 @@ Ficam em `~/.yt-mpv/plugins/` e são recarregados ao salvar o arquivo. O manual 
 
 * **Nativo (C++)**: arquivo `.cpp` (compilado em segundo plano, sem parar o player; se falhar, o plugin antigo continua) ou `.so`. Dentro do player, `plugin new nome` cria um modelo. SDK em `~/.yt-mpv/sdk` (`yt-mpv --init-sdk`). Exemplo: `plugins-exemplo/hello.cpp`.
 * **Script** (Python, sh, Node etc.): fala JSON por linhas, e o `ytmpv.py` do SDK cobre o protocolo. Exemplo: `plugins-exemplo/limitador.py`.
-* **Playlists**: `plugins-exemplo/playlist.py`. Copie para `~/.yt-mpv/plugins/` e autorize com `plugin allow playlist`. Comandos: `:playlist save|load|add|remove|list <arquivo>`. Nomes simples ficam em `~/.yt-mpv/playlists/`.
+* **Playlists**: `plugins-exemplo/playlist.py`. Copie para `~/.yt-mpv/plugins/` e autorize com `plugin allow playlist`. Comandos: `:playlist save|load|add|remove|list <arquivo>`. `load` aceita `append`, `next` ou `now`. Nomes simples ficam em `~/.yt-mpv/playlists/`. O formato é o mesmo de `--playlist-start`, e o `load` não chama o yt-dlp de novo.
 
 Eventos de notificação: `start plugins_loaded loaded queue_changed play file_loaded end_file tick property config_changed plugin_loaded plugin_unloaded quit`.
 
@@ -124,24 +125,40 @@ Um plugin pode registrar comandos, ligar teclas, mostrar widgets no canvas, alte
 
 ### Como funciona
 
-Tudo roda num único event loop: resolvedor (yt-dlp, com contrapressão `prefetch`), controlador (fila para o mpv), leitor do IPC do mpv, observador (hot-reload a cada 1 s), socket de controle e interface. Há um único mpv persistente (`--idle`), reiniciado se cair. Comandos lentos, como yt-dlp e compilação, rodam em processos filhos, então a tela não trava.
+Tudo roda num único event loop do asyncio: resolvedor (yt-dlp, com contrapressão `prefetch`), controlador (fila para o mpv), leitor do IPC do mpv, observador (hot-reload a cada 1 s), socket de controle e interface. Há um único mpv persistente (`--idle`), reiniciado se cair. Comandos lentos, como yt-dlp e compilação, rodam em processos filhos, e as chamadas aos plugins nativos rodam num pool de threads, então a tela não trava.
 
-### Diferenças em relação à versão Rust
+### Diferenças em relação às versões Rust e JavaScript
 
-* **Plugins nativos**: o Node não carrega `.so` diretamente, então cada plugin nativo roda num pequeno processo-ponte em C (`src/native_host.c`), compilado automaticamente na primeira vez e guardado em `~/.yt-mpv/cache/bridge/`. A ABI C (`ytmpv_plugin.h`) é a mesma. Se um plugin nativo travar, só ele cai, e o player continua.
+* **Plugins nativos** (`.cpp`/`.so`): carregados diretamente no processo via `ctypes`, como na versão Rust. Não há a ponte em C da versão JS. Desvantagem: se um plugin nativo cair, o player cai junto. As chamadas a um mesmo plugin são serializadas.
 * **Sem desenho livre em ncurses** (`ytmpv_plugin_draw`): a interface usa ANSI. Use o canvas (`set_canvas`), que funciona para nativos e scripts. O player avisa se um plugin exportar `ytmpv_plugin_draw`.
+* Com a tela aberta, o que o processo escreve em stdout ou stderr (por exemplo, um `printf` de plugin nativo) vai para `~/.yt-mpv/tmp/ui-output.log`, para não bagunçar a tela.
 * A pergunta de permissão (Y/N) aparece só na carga inicial. Depois disso, use `plugin allow nome`.
-* O histórico é um JSON simples (`~/.yt-mpv/history.json`), como na versão Rust.
+* O histórico é um JSON simples (`~/.yt-mpv/history.json`).
 
 ### Estrutura
 
-`bin/yt-mpv` · `src/main.js` (opções) · `src/app.js` (núcleo, fila, comandos, socket de controle) · `src/plugins.js` (host de plugins) · `src/native_host.c` (ponte dos plugins nativos) · `src/mpv_ipc.js` (IPC do mpv) · `src/ui.js` (tela ANSI) · `src/util.js`.
+`bin/yt-mpv` (lançador) · `ytmpv_app/main.py` (opções) · `ytmpv_app/app.py` (núcleo, fila, comandos, socket de controle) · `ytmpv_app/plugins.py` (host de plugins) · `ytmpv_app/native.py` (plugins nativos via ctypes) · `ytmpv_app/mpv_ipc.py` (IPC do mpv) · `ytmpv_app/ui.py` (tela ANSI) · `ytmpv_app/util.py`.
 
 Testes sem mpv e yt-dlp reais:
 
 ```sh
 YTMPV_MPV=tests/fakes/mpv YTMPV_YTDLP=tests/fakes/yt-dlp bin/yt-mpv --no-ui lofi
 ```
+
+## Versão JavaScript (Node.js)
+
+Reescrita em JavaScript, com as mesmas opções, comandos, tela e protocolos das outras versões. Não tem dependências npm: só a biblioteca padrão do Node. A tela é feita com sequências ANSI, sem ncurses.
+
+```sh
+./bin/yt-mpv -h          # roda direto da pasta
+make install             # instala em ~/.local/bin/yt-mpv (ou PREFIX=/usr/local)
+npm install -g .         # alternativa com npm
+make test                # testes de integração com mpv e yt-dlp simulados
+```
+
+Requisitos: Node.js 18+. Em tempo de execução: `mpv` e `yt-dlp`. Para plugins nativos (`.cpp`/`.so`), um compilador C (`cc`, `gcc` ou `clang`, ou `YTMPV_CC`) e um compilador C++ (`c++`, ou `YTMPV_CXX`).
+
+Diferenças principais: os plugins nativos rodam num pequeno processo-ponte em C (`src/native_host.c`), compilado automaticamente na primeira vez. Assim, se um plugin nativo travar, só ele cai, e o player continua. Como na versão Python, não há desenho livre em ncurses. O manual de plugins se aplica às duas versões.
 
 ## Versão Rust
 
@@ -163,4 +180,5 @@ Diferenças em relação à versão C++: o histórico é um JSON simples, a crip
 Versão original do projeto. Os plugins podem se comunicar com a interface ncurses em tempo real, e há comandos para salvar e carregar listas de reprodução. Consulte a página de [Releases](https://github.com/yt-vpl-Sistem-Api/yt-mpv/releases) para baixar e o manual de plugins para detalhes.
 
 ## Licença
-(https://github.com/yt-vpl-Sistem-Api/yt-mpv?tab=MIT-1-ov-file)
+
+Este projeto está licenciado sob a [Licença MIT](https://github.com/yt-vpl-Sistem-Api/yt-mpv?tab=MIT-1-ov-file).
