@@ -6,7 +6,7 @@ Repositório: https://github.com/yt-vpl-Sistem-Api/yt-mpv
 
 ## Versões
 
-- **Rust (v3.0.0, `yt-mpv-rs`)**: versão mais recente, reescrita em Rust para usar menos memória. Mantém as mesmas opções, comandos, telas e protocolos da versão C++, então plugins e clientes antigos continuam funcionando. Não tem host/join (`-add-host` / `-join-host`).
+- **Rust (v3.0.0, `yt-mpv-rs`)**: versão mais recente, reescrita em Rust para usar menos memória. Mantém as mesmas opções, comandos, telas e protocolos da versão C++, então plugins e clientes antigos continuam funcionando.
 - **C++ (v3.0.0)**: versão original. Os plugins se comunicam com a interface ncurses em tempo real.
 
 ## Recursos
