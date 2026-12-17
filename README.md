@@ -12,7 +12,7 @@ Repositório: https://github.com/yt-vpl-Sistem-Api/yt-mpv
 | **Rust** (v3.0.0, `yt-mpv-rs`) | Rust | Versão focada em usar pouca memória. |
 | **C++** (v3.0.0) | C++ | Versão original, com plugins que se comunicam com a interface em tempo real. |
 
-As três versões são compatíveis entre si: os plugins e os clientes (SDKs e a interface em Python) funcionam em todas, sem alteração. A versão JavaScript e a Rust não têm host/join (`-add-host` / `-join-host`).
+As três versões são compatíveis entre si: os plugins e os clientes (SDKs e a interface em Python) funcionam em todas, sem alteração.
 
 Baixe os binários prontos na página de [Releases](https://github.com/yt-vpl-Sistem-Api/yt-mpv/releases).
 
@@ -163,5 +163,4 @@ Diferenças em relação à versão C++: o histórico é um JSON simples, a crip
 Versão original do projeto. Os plugins podem se comunicar com a interface ncurses em tempo real, e há comandos para salvar e carregar listas de reprodução. Consulte a página de [Releases](https://github.com/yt-vpl-Sistem-Api/yt-mpv/releases) para baixar e o manual de plugins para detalhes.
 
 ## Licença
-
-[Escolha a licença.]
+(https://github.com/yt-vpl-Sistem-Api/yt-mpv/LICENSE)
