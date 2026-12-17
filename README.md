@@ -163,4 +163,4 @@ Diferenças em relação à versão C++: o histórico é um JSON simples, a crip
 Versão original do projeto. Os plugins podem se comunicar com a interface ncurses em tempo real, e há comandos para salvar e carregar listas de reprodução. Consulte a página de [Releases](https://github.com/yt-vpl-Sistem-Api/yt-mpv/releases) para baixar e o manual de plugins para detalhes.
 
 ## Licença
-(https://github.com/yt-vpl-Sistem-Api/yt-mpv/LICENSE)
+(https://github.com/yt-vpl-Sistem-Api/yt-mpv?tab=MIT-1-ov-file)
